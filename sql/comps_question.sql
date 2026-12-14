@@ -8,7 +8,7 @@
    Percent columns are fractions (0.5 = 50%) — format them as Percent.
 
    Save as a native Snowflake question and set the variable types:
-     start_date   -> Date          end_date     -> Date
+     start_date   -> Date or Text  end_date     -> Date or Text
      sport        -> Text          card         -> Text
      insert_name  -> Text          set_name     -> Text
      parallel     -> Text          card_type_id -> Text
@@ -143,8 +143,9 @@ filtered AS (
     JOIN graded g ON g.item_id = s.item_id
     WHERE g.grader IS NOT NULL
       AND s.sale_price > 0
-      [[ AND s.sold_at >= {{start_date}} ]]
-      [[ AND s.sold_at <  DATEADD(day, 1, {{end_date}}) ]]
+      -- TO_DATE works whether start_date / end_date are Date or Text variables
+      [[ AND s.sold_at >= TO_DATE({{start_date}}) ]]
+      [[ AND s.sold_at <  DATEADD(day, 1, TO_DATE({{end_date}})) ]]
       [[ AND g.sport_category = {{sport}} ]]
       [[ AND g.player_name ILIKE '%' || {{card}} || '%' ]]
       [[ AND g.card_insert ILIKE '%' || {{insert_name}} || '%' ]]

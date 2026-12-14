@@ -87,10 +87,20 @@ module.exports = async (req, res) => {
     const tags = await getTemplateTags(host, key, questionId);
     const parameters = [];
     const missing = [];
-    const add = (tag, type, value) => {
+    // Send each value with the type the question's variable actually has
+    // (Date variable -> date/single, Text -> category, Number -> number/=).
+    const typeFor = (t, wanted) => {
+      const tt = String(t.type || '').toLowerCase();
+      if (tt === 'date') return 'date/single';
+      if (tt === 'number') return 'number/=';
+      if (tt === 'text') return 'category';
+      return wanted;
+    };
+    const add = (tag, wanted, value) => {
       const t = tags[tag];
       if (!t || !t.id) { missing.push(tag); return; }
-      parameters.push({ id: t.id, type, target: ['variable', ['template-tag', tag]], value });
+      const type = typeFor(t, wanted);
+      parameters.push({ id: t.id, type, target: ['variable', ['template-tag', tag]], value: type === 'number/=' ? [Number(value)] : value });
     };
 
     for (const [qs, tag] of [['start', 'start_date'], ['end', 'end_date']]) {

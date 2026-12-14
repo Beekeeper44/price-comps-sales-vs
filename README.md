@@ -4,7 +4,7 @@ Graded-card comps from the Arena Club marketplace — every card sold (buy now, 
 
 ## Setup
 
-Metabase question: **https://arena-club.metabaseapp.com/question/49804** (paste `sql/comps_question.sql` into it if it isn't already). In its variables panel: `start_date` and `end_date` = **Date**; `sport`, `card`, `insert_name`, `set_name`, `parallel`, `card_type_id`, `comp_key`, `ac_number` = **Text**; none required.
+Metabase question: **https://arena-club.metabaseapp.com/question/49804** (paste `sql/comps_question.sql` into it if it isn't already). In its variables panel: `start_date` and `end_date` = **Date** or **Text** (either works); `sport`, `card`, `insert_name`, `set_name`, `parallel`, `card_type_id`, `comp_key`, `ac_number` = **Text**; none required.
 
 ### Deploy to Vercel
 1. Push this folder to a GitHub repo (or run `npx vercel` inside it).
