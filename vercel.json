@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/comps.js": { "maxDuration": 60 }
+  }
+}

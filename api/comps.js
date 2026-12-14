@@ -1,0 +1,120 @@
+// Arena Comps — Metabase proxy
+// GET /api/comps?start=YYYY-MM-DD&end=YYYY-MM-DD&sport=&card=&insert=&set=&parallel=&card_type_id=&comp_key=
+// Env: METABASE_API_KEY (required); METABASE_HOST (default https://arena-club.metabaseapp.com);
+//      METABASE_COMPS_QUESTION_ID (default 49804)
+
+const ROW_LIMIT = 6000; // must match LIMIT in sql/comps_question.sql
+
+// Output columns (order matters — the front end reads these by name)
+const COLUMNS = [
+  'sold_at', 'transaction_type', 'grader', 'grade', 'sale_price',
+  'sales_count', 'median_price', 'avg_price', 'low_price', 'high_price',
+  'last_price', 'last_sold_at', 'median_ev', 'median_vs_ev',
+  'psa_same_grade_median', 'pct_of_psa_same_grade', 'psa10_median', 'pct_of_psa10', 'graders_sold',
+  'sport_category', 'card_year', 'brand', 'set_name', 'card_insert',
+  'player_name', 'parallel_name', 'parallel_total', 'is_rookie',
+  'card_type_id', 'set_id', 'subset_id', 'parallel_id', 'comp_key', 'is_exact_match',
+  'card_number', 'estimated_value_amount', 'item_id', 'is_ac_seller',
+  'front_slab_picture_url', 'back_slab_picture_url',
+  'front_picture_url', 'back_picture_url', 'source_id'
+];
+
+// query-string key -> Metabase template tag
+const TEXT_PARAMS = {
+  sport: 'sport',
+  card: 'card',
+  insert: 'insert_name',
+  set: 'set_name',
+  parallel: 'parallel',
+  card_type_id: 'card_type_id',
+  comp_key: 'comp_key'
+};
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function clean(v, max = 120) {
+  if (v === undefined || v === null) return '';
+  return String(Array.isArray(v) ? v[0] : v).trim().slice(0, max);
+}
+
+module.exports = async (req, res) => {
+  // Defaults point at the saved comps question; env vars override.
+  const host = (process.env.METABASE_HOST || 'https://arena-club.metabaseapp.com').replace(/\/+$/, '');
+  const key = process.env.METABASE_API_KEY;
+  const questionId = process.env.METABASE_COMPS_QUESTION_ID || '49804';
+
+  if (!key) {
+    return res.status(500).json({
+      error: 'Missing env var METABASE_API_KEY. Add it in Vercel → Project → Settings → Environment Variables, then redeploy.'
+    });
+  }
+
+  const q = req.query || {};
+  const parameters = [];
+
+  for (const [qs, tag] of [['start', 'start_date'], ['end', 'end_date']]) {
+    const v = clean(q[qs], 10);
+    if (v && DATE_RE.test(v)) {
+      parameters.push({ type: 'date/single', target: ['variable', ['template-tag', tag]], value: v });
+    }
+  }
+  for (const [qs, tag] of Object.entries(TEXT_PARAMS)) {
+    const v = clean(q[qs]);
+    if (v) {
+      parameters.push({ type: 'category', target: ['variable', ['template-tag', tag]], value: v });
+    }
+  }
+
+  try {
+    const body = new URLSearchParams({ parameters: JSON.stringify(parameters) });
+    const mbRes = await fetch(`${host}/api/card/${encodeURIComponent(questionId)}/query/json`, {
+      method: 'POST',
+      headers: {
+        'x-api-key': key,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body
+    });
+
+    const text = await mbRes.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = null; }
+
+    if (!mbRes.ok || !Array.isArray(data)) {
+      const msg = (data && (data.error || data.message)) || text.slice(0, 400) || `Metabase HTTP ${mbRes.status}`;
+      return res.status(502).json({ error: `Metabase: ${msg}` });
+    }
+
+    // Export keys are column names or display names ("SOLD_AT", "sold_at", "Sold At"...)
+    // -> normalize every key to snake_case lower before mapping.
+    const norm = k => String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const rows = data.map(r => {
+      const m = {};
+      for (const k of Object.keys(r)) m[norm(k)] = r[k];
+      return COLUMNS.map(c => (m[c] === undefined ? null : m[c]));
+    });
+
+    // If the question ran but none of the expected columns matched, say so instead of showing nothing
+    if (data.length) {
+      const got = Object.keys(data[0]).map(norm);
+      const missing = ['sold_at', 'grader', 'grade', 'sale_price'].filter(c => !got.includes(c));
+      if (missing.length) {
+        return res.status(502).json({
+          error: `Question ${questionId} returned rows, but these columns are missing: ${missing.join(', ')}. ` +
+                 `Columns it returned: ${Object.keys(data[0]).join(', ')}. Make sure the question is sql/comps_question.sql.`
+        });
+      }
+    }
+
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+    return res.status(200).json({
+      columns: COLUMNS,
+      rows,
+      limit: ROW_LIMIT,
+      truncated: rows.length >= ROW_LIMIT,
+      fetched_at: new Date().toISOString()
+    });
+  } catch (err) {
+    return res.status(500).json({ error: `Proxy error: ${err.message}` });
+  }
+};

@@ -1,0 +1,7 @@
+{
+  "name": "arena-comps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arena Club marketplace graded-card comps (PSA / Arena Club / Beckett / SGC / CGC)",
+  "engines": { "node": ">=18" }
+}
