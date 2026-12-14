@@ -4,7 +4,7 @@ Graded-card comps from the Arena Club marketplace — every card sold (buy now, 
 
 ## Setup
 
-Metabase question: **https://arena-club.metabaseapp.com/question/49804** (paste `sql/comps_question.sql` into it if it isn't already). In its variables panel: `start_date` and `end_date` = **Date**; `sport`, `card`, `insert_name`, `set_name`, `parallel`, `card_type_id`, `comp_key` = **Text**; none required.
+Metabase question: **https://arena-club.metabaseapp.com/question/49804** (paste `sql/comps_question.sql` into it if it isn't already). In its variables panel: `start_date` and `end_date` = **Date**; `sport`, `card`, `insert_name`, `set_name`, `parallel`, `card_type_id`, `comp_key`, `ac_number` = **Text**; none required.
 
 ### Deploy to Vercel
 1. Push this folder to a GitHub repo (or run `npx vercel` inside it).
@@ -25,6 +25,7 @@ Test the API directly: `https://<your-app>.vercel.app/api/comps?start=2026-09-01
 
 ### Filters
 - Layout: category pills on one row; Card / Insert / Set / Parallel + date presets + Search on the next; grader logos and grades below; everything else under **More filters**.
+- **8AC # search:** type an 8AC / card number (`8AC0004441124` or `4441124`) to load every sale that exactly matches that card's set, subset, card and parallel IDs — the card doesn't need to have sold itself. Opens straight into Full when there's one match. Search box order: 8AC #, Set, Insert, Card / player, Parallel.
 - **Search (runs the query):** Category pills (Baseball, Basketball, Football, Pokémon, Hockey, Soccer, One Piece, Marvel/DC, Disney, Star Wars, Combat…), Card / player, Insert, Set, Parallel, date range + presets.
 - **Instant (on loaded rows):** Grader (logo pills), Grade (10 / 9.5 / 9 / 8.5 / 8 / <8), Sale type, Parallel (base / parallels / numbered), Max /total, price range, seller (customers vs Arena Club), quick text filter.
 

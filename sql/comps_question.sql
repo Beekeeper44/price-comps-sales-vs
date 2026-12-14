@@ -12,7 +12,7 @@
      sport        -> Text          card         -> Text
      insert_name  -> Text          set_name     -> Text
      parallel     -> Text          card_type_id -> Text
-     comp_key     -> Text
+     comp_key     -> Text          ac_number    -> Text
    (none required). Put the saved question's ID in the Vercel env var
    METABASE_COMPS_QUESTION_ID.
    ===================================================================== */
@@ -152,6 +152,8 @@ filtered AS (
       [[ AND g.parallel_name ILIKE '%' || {{parallel}} || '%' ]]
       [[ AND g.card_type_id = {{card_type_id}} ]]
       [[ AND g.comp_key = {{comp_key}} ]]
+      -- 8AC number (cards.number): return every sale that exactly matches that card's catalog IDs
+      [[ AND g.comp_key IN (SELECT gg.comp_key FROM graded gg WHERE gg.card_number = TRY_TO_NUMBER({{ac_number}})) ]]
 ),
 
 stats AS (

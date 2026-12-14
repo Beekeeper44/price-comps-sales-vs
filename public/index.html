@@ -28,8 +28,9 @@
   .filters{padding:12px 20px;border-bottom:1px solid var(--line);display:grid;gap:10px}
   .pills.cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
   .cats .pill{white-space:nowrap}
-  .searchbar{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr)) auto auto;gap:8px;align-items:center}
+  .searchbar{display:grid;grid-template-columns:minmax(110px,.7fr) repeat(4,minmax(110px,1fr)) auto auto;gap:8px;align-items:center}
   .searchbar input{width:100%}
+  .searchbar .ac-input{border-color:#2a5a30}
   .quickbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
   .vsep{width:1px;height:24px;background:var(--line2);margin:0 4px}
   .btn.ghost{margin-left:auto;background:transparent}
@@ -222,9 +223,10 @@
 
   <!-- 2. Search -->
   <div class="searchbar">
-    <input id="card" placeholder="Card / player">
-    <input id="insert" placeholder="Insert">
+    <input id="ac" placeholder="8AC #" class="ac-input" inputmode="numeric">
     <input id="set" placeholder="Set">
+    <input id="insert" placeholder="Insert">
+    <input id="card" placeholder="Card / player">
     <input id="parallel" placeholder="Parallel">
     <div class="pills" id="presets">
       <button class="pill" data-days="30">30d</button>
@@ -415,9 +417,9 @@ $('#moreToggle').addEventListener('click', () => {
   $('#moreToggle').textContent = on ? 'Fewer filters ▴' : 'More filters ▾';
 });
 $('#go').addEventListener('click', () => { state.focusCard = null; load(); });
-['#card','#insert','#set','#parallel'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { state.focusCard = null; load(); } }));
+['#ac','#card','#insert','#set','#parallel'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { state.focusCard = null; load(); } }));
 $('#reset').addEventListener('click', () => {
-  ['#card','#insert','#set','#parallel','#maxTotal','#minPrice','#maxPrice','#quick'].forEach(id => $(id).value = '');
+  ['#ac','#card','#insert','#set','#parallel','#maxTotal','#minPrice','#maxPrice','#quick'].forEach(id => $(id).value = '');
   state.sport = ''; state.seller = 'all';
   state.graders = new Set(GRADERS.map(g => g.key));
   state.grades = new Set(['10','9.5','9','8']);
@@ -437,7 +439,10 @@ async function load(extra = {}) {
   const params = new URLSearchParams();
   const add = (k, v) => { if (v) params.set(k, v); };
   add('start', $('#start').value); add('end', $('#end').value);
-  if (!extra.card_type_id && !extra.comp_key) {
+  const ac = $('#ac').value.trim();
+  if (ac && !extra.card_type_id && !extra.comp_key) {
+    add('ac', ac);
+  } else if (!extra.card_type_id && !extra.comp_key) {
     add('sport', state.sport);
     add('card', $('#card').value.trim());
     add('insert', $('#insert').value.trim());
@@ -462,10 +467,16 @@ async function load(extra = {}) {
       o.estimated_value_amount = o.estimated_value_amount == null || o.estimated_value_amount === '' ? null : Number(o.estimated_value_amount);
       o.parallel_total = o.parallel_total == null || o.parallel_total === '' ? null : Number(o.parallel_total);
       o._bucket = gradeBucket(o.grade);
-      o._search = [o.player_name, o.set_name, o.card_insert, o.parallel_name, o.brand, o.card_year, o.card_number].join(' ').toLowerCase();
+      o._search = [o.player_name, o.set_name, o.card_insert, o.parallel_name, o.brand, o.card_year, o.card_number, '8ac' + o.card_number].join(' ').toLowerCase();
       return o;
     });
     if (IS_DEMO) demoStats(state.rows);
+    state.acSearch = (!extra.comp_key && !extra.card_type_id && ac) ? ac : null;
+    if (state.acSearch) {
+      const keys = [...new Set(state.rows.filter(isMatched).map(r => r.comp_key))];
+      if (keys.length === 1) { state.fullKey = keys[0]; state.fullGrade = null; state.view = 'full';
+        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.view === 'full')); }
+    }
     state.truncated = !!data.truncated; state.limit = data.limit || 0;
   } catch (e) {
     state.rows = []; state.error = e.message;
@@ -521,6 +532,7 @@ function render() {
   let top = '';
   if (state.error) top += `<div class="err">${esc(state.error)}</div>`;
   if (state.truncated) top += `<p class="note warn">Showing the newest ${state.limit.toLocaleString()} sales only — narrow the category, card, insert, set or dates to see everything. Use “Full comps” on a card to load all of its sales.</p>`;
+  if (state.acSearch) top += `<p class="note">Exact comps for <b>8AC ${esc(String(state.acSearch).replace(/^8\s*ac/i, '').replace(/\D/g, '').replace(/^0+/, ''))}</b> — every sale with the same set, subset, card and parallel IDs (set, insert, card and parallel boxes are ignored while 8AC # is filled). ${state.rows.length ? '' : '<span class="warn">No sales found — check the number or widen the dates (try All).</span>'}</p>`;
   if (state.focusCard) top += `<p class="note">Full comps for <b>${esc(state.focusCard.label)}</b> (all categories / searches ignored, dates kept). <span class="linkish" id="backToSearch">Back to search</span></p>`;
 
   if (state.loading) { main.innerHTML = top + '<div class="empty loading">Loading sales from Metabase…</div>'; return; }
@@ -914,12 +926,14 @@ function demoData(params) {
   }
   for (let i = 0; i < 3; i++) { const u = [...rows[i]]; u[15] = null; u[18] = null; u[19] = false; u[22] = 'unmatched-' + i; rows.push(u); } // demo: rows missing catalog IDs
   const cols = ['sold_at','transaction_type','grader','grade','sale_price','sport_category','card_year','brand','set_name','card_insert','player_name','parallel_name','parallel_total','is_rookie','card_type_id','set_id','subset_id','parallel_id','comp_key','is_exact_match','card_number','estimated_value_amount','item_id','is_ac_seller','front_slab_picture_url','back_slab_picture_url','front_picture_url','back_picture_url','source_id'];
+  const byAc = {}; rows.forEach(r => { byAc[String(r[20])] = r[18]; });
   const has = (v, q) => !q || String(v || '').toLowerCase().includes(q.toLowerCase());
   const out = rows.filter(r => {
     const o = {}; cols.forEach((c, i) => o[c] = r[i]);
     return (!params.get('sport') || o.sport_category === params.get('sport')) && has(o.player_name, params.get('card')) && has(o.card_insert, params.get('insert'))
       && has(o.set_name, params.get('set')) && has(o.parallel_name, params.get('parallel')) && (!params.get('card_type_id') || o.card_type_id === params.get('card_type_id'))
-      && (!params.get('comp_key') || o.comp_key === params.get('comp_key'));
+      && (!params.get('comp_key') || o.comp_key === params.get('comp_key'))
+      && (!params.get('ac') || o.comp_key === (byAc[String(params.get('ac')).replace(/^8\s*ac/i, '').replace(/\D/g, '').replace(/^0+/, '')] || '-'));
   });
   return { columns: cols, rows: out, limit: 6000, truncated: false };
 }

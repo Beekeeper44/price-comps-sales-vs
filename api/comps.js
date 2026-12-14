@@ -1,5 +1,5 @@
 // Arena Comps — Metabase proxy
-// GET /api/comps?start=YYYY-MM-DD&end=YYYY-MM-DD&sport=&card=&insert=&set=&parallel=&card_type_id=&comp_key=
+// GET /api/comps?start=YYYY-MM-DD&end=YYYY-MM-DD&sport=&card=&insert=&set=&parallel=&card_type_id=&comp_key=&ac=
 // Env: METABASE_API_KEY (required); METABASE_HOST (default https://arena-club.metabaseapp.com);
 //      METABASE_COMPS_QUESTION_ID (default 49804)
 
@@ -27,10 +27,35 @@ const TEXT_PARAMS = {
   set: 'set_name',
   parallel: 'parallel',
   card_type_id: 'card_type_id',
-  comp_key: 'comp_key'
+  comp_key: 'comp_key',
+  ac: 'ac_number'
 };
 
+// "8AC0004441124", "8ac 4441124", "4441124" -> "4441124"
+function normalizeAc(v) {
+  const t = String(v).trim().replace(/^8\s*ac/i, '').replace(/\D/g, '').replace(/^0+/, '');
+  return t;
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Metabase requires each parameter's template-tag id. Look them up from the
+// question once and cache per warm function instance (refreshed every 10 min).
+let tagCache = { at: 0, qid: null, tags: null };
+async function getTemplateTags(host, key, questionId) {
+  if (tagCache.tags && tagCache.qid === questionId && Date.now() - tagCache.at < 10 * 60 * 1000) return tagCache.tags;
+  const r = await fetch(`${host}/api/card/${encodeURIComponent(questionId)}`, { headers: { 'x-api-key': key } });
+  const text = await r.text();
+  let card; try { card = JSON.parse(text); } catch { card = null; }
+  if (!r.ok || !card) throw new Error(`Could not read question ${questionId} (HTTP ${r.status}): ${text.slice(0, 200)}`);
+  // Older Metabase: dataset_query.native['template-tags']; newer (MBQL 5): dataset_query.stages[0]['template-tags']
+  const dq = card.dataset_query || {};
+  const tags = (dq.native && dq.native['template-tags'])
+            || (Array.isArray(dq.stages) && dq.stages[0] && dq.stages[0]['template-tags'])
+            || {};
+  tagCache = { at: Date.now(), qid: questionId, tags };
+  return tags;
+}
 
 function clean(v, max = 120) {
   if (v === undefined || v === null) return '';
@@ -50,22 +75,33 @@ module.exports = async (req, res) => {
   }
 
   const q = req.query || {};
-  const parameters = [];
-
-  for (const [qs, tag] of [['start', 'start_date'], ['end', 'end_date']]) {
-    const v = clean(q[qs], 10);
-    if (v && DATE_RE.test(v)) {
-      parameters.push({ type: 'date/single', target: ['variable', ['template-tag', tag]], value: v });
-    }
-  }
-  for (const [qs, tag] of Object.entries(TEXT_PARAMS)) {
-    const v = clean(q[qs]);
-    if (v) {
-      parameters.push({ type: 'category', target: ['variable', ['template-tag', tag]], value: v });
-    }
-  }
 
   try {
+    const tags = await getTemplateTags(host, key, questionId);
+    const parameters = [];
+    const missing = [];
+    const add = (tag, type, value) => {
+      const t = tags[tag];
+      if (!t || !t.id) { missing.push(tag); return; }
+      parameters.push({ id: t.id, type, target: ['variable', ['template-tag', tag]], value });
+    };
+
+    for (const [qs, tag] of [['start', 'start_date'], ['end', 'end_date']]) {
+      const v = clean(q[qs], 10);
+      if (v && DATE_RE.test(v)) add(tag, 'date/single', v);
+    }
+    for (const [qs, tag] of Object.entries(TEXT_PARAMS)) {
+      let v = clean(q[qs]);
+      if (qs === 'ac' && v) v = normalizeAc(v);
+      if (v) add(tag, 'category', v);
+    }
+    if (missing.length) {
+      return res.status(400).json({
+        error: `Question ${questionId} has no variable named: ${missing.join(', ')}. ` +
+               `Variables it has: ${Object.keys(tags).join(', ') || 'none'}. Paste the latest sql/comps_question.sql into the question.`
+      });
+    }
+
     const body = new URLSearchParams({ parameters: JSON.stringify(parameters) });
     const mbRes = await fetch(`${host}/api/card/${encodeURIComponent(questionId)}/query/json`, {
       method: 'POST',
