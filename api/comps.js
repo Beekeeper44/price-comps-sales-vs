@@ -50,9 +50,16 @@ async function getTemplateTags(host, key, questionId) {
   if (!r.ok || !card) throw new Error(`Could not read question ${questionId} (HTTP ${r.status}): ${text.slice(0, 200)}`);
   // Older Metabase: dataset_query.native['template-tags']; newer (MBQL 5): dataset_query.stages[0]['template-tags']
   const dq = card.dataset_query || {};
-  const tags = (dq.native && dq.native['template-tags'])
-            || (Array.isArray(dq.stages) && dq.stages[0] && dq.stages[0]['template-tags'])
-            || {};
+  const raw = (dq.native && dq.native['template-tags'])
+           || (Array.isArray(dq.stages) && dq.stages[0] && dq.stages[0]['template-tags'])
+           || {};
+  // Newer Metabase returns template-tags as an array of { name, id, ... }; older as { name: {...} }
+  const tags = {};
+  for (const [k, t] of Object.entries(raw)) {
+    if (!t) continue;
+    const name = t.name || t['display-name'] || k;
+    tags[name] = t;
+  }
   tagCache = { at: Date.now(), qid: questionId, tags };
   return tags;
 }
