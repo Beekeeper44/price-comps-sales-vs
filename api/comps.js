@@ -42,6 +42,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // Metabase requires each parameter's template-tag id. Look them up from the
 // question once and cache per warm function instance (refreshed every 10 min).
 let tagCache = { at: 0, qid: null, tags: null };
+const resultCache = new Map();
+const RESULT_TTL = 5 * 60 * 1000;
 async function getTemplateTags(host, key, questionId) {
   if (tagCache.tags && tagCache.qid === questionId && Date.now() - tagCache.at < 10 * 60 * 1000) return tagCache.tags;
   const r = await fetch(`${host}/api/card/${encodeURIComponent(questionId)}`, { headers: { 'x-api-key': key } });
@@ -119,6 +121,15 @@ module.exports = async (req, res) => {
       });
     }
 
+    // Same search again within 5 min on a warm instance -> answer from memory
+    const cacheKey = questionId + '|' + JSON.stringify(parameters);
+    const hit = resultCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < RESULT_TTL) {
+      res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+      res.setHeader('X-Comps-Cache', 'hit');
+      return res.status(200).json(hit.payload);
+    }
+
     const body = new URLSearchParams({ parameters: JSON.stringify(parameters) });
     const mbRes = await fetch(`${host}/api/card/${encodeURIComponent(questionId)}/query/json`, {
       method: 'POST',
@@ -159,14 +170,18 @@ module.exports = async (req, res) => {
       }
     }
 
-    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
-    return res.status(200).json({
+    const payload = {
       columns: COLUMNS,
       rows,
       limit: ROW_LIMIT,
       truncated: rows.length >= ROW_LIMIT,
       fetched_at: new Date().toISOString()
-    });
+    };
+    if (resultCache.size > 40) resultCache.delete(resultCache.keys().next().value);
+    resultCache.set(cacheKey, { at: Date.now(), payload });
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+    res.setHeader('X-Comps-Cache', 'miss');
+    return res.status(200).json(payload);
   } catch (err) {
     return res.status(500).json({ error: `Proxy error: ${err.message}` });
   }

@@ -405,14 +405,21 @@ function buildPills() {
 }
 function toggle(set, v) { set.has(v) ? set.delete(v) : set.add(v); }
 
-$('#graders').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; toggle(state.graders, b.dataset.g); buildPills(); resetPaging(); render(); });
-$('#grades').addEventListener('click',  e => { const b = e.target.closest('[data-b]'); if (!b) return; toggle(state.grades, b.dataset.b);  buildPills(); resetPaging(); render(); });
-$('#types').addEventListener('click',   e => { const b = e.target.closest('[data-t]'); if (!b) return; toggle(state.types, b.dataset.t);   buildPills(); resetPaging(); render(); });
-$('#pmode').addEventListener('click',   e => { const b = e.target.closest('[data-p]'); if (!b) return; state.pmode = b.dataset.p;          buildPills(); resetPaging(); render(); });
-['#maxTotal','#minPrice','#maxPrice','#quick'].forEach(id => $(id).addEventListener('input', () => { resetPaging(); render(); }));
-$('#metrics').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; state.metric = b.dataset.m; buildPills(); render(); });
-$('#sellers').addEventListener('click', e => { const b = e.target.closest('[data-sl]'); if (!b) return; state.seller = b.dataset.sl; buildPills(); resetPaging(); render(); });
-$('#sports').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; state.sport = b.dataset.s; buildPills(); state.focusCard = null; load(); });
+$('#graders').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; toggle(state.graders, b.dataset.g); buildPills(); resetPaging(); renderSoon(); });
+$('#grades').addEventListener('click',  e => { const b = e.target.closest('[data-b]'); if (!b) return; toggle(state.grades, b.dataset.b);  buildPills(); resetPaging(); renderSoon(); });
+$('#types').addEventListener('click',   e => { const b = e.target.closest('[data-t]'); if (!b) return; toggle(state.types, b.dataset.t);   buildPills(); resetPaging(); renderSoon(); });
+$('#pmode').addEventListener('click',   e => { const b = e.target.closest('[data-p]'); if (!b) return; state.pmode = b.dataset.p;          buildPills(); resetPaging(); renderSoon(); });
+let _deb = 0;
+['#maxTotal','#minPrice','#maxPrice','#quick'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(_deb); _deb = setTimeout(() => { resetPaging(); renderSoon(); }, 180); }));
+$('#metrics').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; state.metric = b.dataset.m; buildPills(); renderSoon(); });
+$('#sellers').addEventListener('click', e => { const b = e.target.closest('[data-sl]'); if (!b) return; state.seller = b.dataset.sl; buildPills(); resetPaging(); renderSoon(); });
+$('#sports').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  state.sport = b.dataset.s; buildPills();
+  // Instant when the loaded data already has every category and nothing was cut off; otherwise ask Metabase
+  if (state.loaded && state.loaded.sport === '' && !state.truncated && !state.loaded.narrowed) { resetPaging(); renderSoon(); return; }
+  state.focusCard = null; load();
+});
 
 function setPreset(days) {
   document.querySelectorAll('#presets .pill').forEach(p => p.classList.toggle('on', p.dataset.days === String(days)));
@@ -473,13 +480,17 @@ async function load(extra = {}) {
       data = await res.json();
       if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     }
-    state.rows = data.rows.map(arr => {
+    state.rows = data.rows.map((arr, ri) => {
       const o = {}; data.columns.forEach((c, i) => o[c] = arr[i]);
+      o._idx = ri;
       o.sale_price = Number(o.sale_price);
       for (const c of ['sales_count','median_price','avg_price','low_price','high_price','last_price','median_ev','median_vs_ev','psa_same_grade_median','pct_of_psa_same_grade','psa10_median','pct_of_psa10','graders_sold']) o[c] = o[c] == null || o[c] === '' ? null : Number(o[c]);
       o.estimated_value_amount = o.estimated_value_amount == null || o.estimated_value_amount === '' ? null : Number(o.estimated_value_amount);
       o.parallel_total = o.parallel_total == null || o.parallel_total === '' ? null : Number(o.parallel_total);
       o._bucket = gradeBucket(o.grade);
+      const pn = (o.parallel_name || '').trim();
+      o._isBase = !pn || /^base$/i.test(pn);
+      o._ac = truthy(o.is_ac_seller);
       o._search = [o.player_name, o.set_name, o.card_insert, o.parallel_name, o.brand, o.card_year, o.card_number, '8ac' + o.card_number].join(' ').toLowerCase();
       return o;
     });
@@ -491,6 +502,9 @@ async function load(extra = {}) {
         document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.view === 'full')); }
     }
     state.truncated = !!data.truncated; state.limit = data.limit || 0;
+    state.rowsVer = (state.rowsVer || 0) + 1;
+    // what this dataset was loaded with (lets category pills filter locally when possible)
+    state.loaded = { sport: (!extra.comp_key && !extra.card_type_id && !ac) ? state.sport : null, narrowed: !!(extra.comp_key || extra.card_type_id || ac) };
   } catch (e) {
     state.rows = []; state.error = e.message;
   }
@@ -507,35 +521,45 @@ function fullComps(key, label) {
 }
 
 /* rows after the instant (client-side) filters; ignoreGraderGrade keeps every grader/grade (used for PSA reference) */
+const _fCache = new Map();
 function filtered(ignoreGraderGrade = false) {
   const maxTotal = Number($('#maxTotal').value) || null;
   const minP = $('#minPrice').value === '' ? null : Number($('#minPrice').value);
   const maxP = $('#maxPrice').value === '' ? null : Number($('#maxPrice').value);
   const seller = state.seller;
   const quick = $('#quick').value.trim().toLowerCase();
-  return state.rows.filter(r => {
+  const localSport = state.sport && state.loaded && state.loaded.sport === '' ? state.sport : '';
+  const sig = [state.rowsVer, ignoreGraderGrade, ignoreGraderGrade ? '' : [...state.graders].join(','), ignoreGraderGrade ? '' : [...state.grades].join(','),
+               [...state.types].join(','), state.pmode, maxTotal, minP, maxP, seller, quick, localSport].join('|');
+  if (_fCache.has(sig)) return _fCache.get(sig);
+  if (_fCache.size > 20) _fCache.clear();
+  const out = state.rows.filter(r => {
+    if (localSport && r.sport_category !== localSport) return false;
     if (!ignoreGraderGrade) {
       if (!state.graders.has(r.grader)) return false;
       if (!state.grades.has(r._bucket)) return false;
     }
     if (!state.types.has(r.transaction_type)) return false;
-    const isBase = !(r.parallel_name || '').trim() || /^base$/i.test((r.parallel_name || '').trim());
-    if (state.pmode === 'base' && !isBase) return false;
-    if (state.pmode === 'parallel' && isBase) return false;
+    if (state.pmode === 'base' && !r._isBase) return false;
+    if (state.pmode === 'parallel' && r._isBase) return false;
     if (state.pmode === 'numbered' && !r.parallel_total) return false;
     if (maxTotal && (!r.parallel_total || r.parallel_total > maxTotal)) return false;
     if (minP != null && r.sale_price < minP) return false;
     if (maxP != null && r.sale_price > maxP) return false;
-    if (seller === 'peer' && truthy(r.is_ac_seller)) return false;
-    if (seller === 'ac' && !truthy(r.is_ac_seller)) return false;
+    if (seller === 'peer' && r._ac) return false;
+    if (seller === 'ac' && !r._ac) return false;
     if (quick && !r._search.includes(quick)) return false;
     return true;
   });
+  _fCache.set(sig, out);
+  return out;
 }
 
 /* ============================ RENDER ============================ */
 function resetPaging() { state.shown = PAGE; }
 
+let _rq = 0;
+function renderSoon() { cancelAnimationFrame(_rq); _rq = requestAnimationFrame(render); }
 function render() {
   const main = $('#main');
   const rows = state.rows.length ? filtered() : [];
@@ -586,7 +610,7 @@ function renderSales(rows) {
   const head = SALES_COLS.map(c => `<th class="${c.num?'num':''} ${state.sort.key===c.key?'sorted':''}" ${c.sort?`data-sort="${c.key}"`:''}>${c.label}${state.sort.key===c.key?(dir>0?' ▲':' ▼'):''}</th>`).join('');
   const body = page.map((r, i) => {
     const f = frontImg(r), b = backImg(r);
-    const idx = state.rows.indexOf(r);
+    const idx = r._idx;
     return `<tr>
       <td><div class="thumbs">
         ${f ? `<img class="thumb" loading="lazy" src="${esc(f)}" data-lb="${idx}" alt="front">` : '<div class="thumb missing">no img</div>'}
@@ -805,7 +829,7 @@ function emptyCard(g, b) {
   </div>`;
 }
 function gradeCard(cell, psaSameMed, psa10Med, topMed, rank, topCell) {
-  const r = cell.img, L = cell.latest, idx = state.rows.indexOf(r);
+  const r = cell.img, L = cell.latest, idx = r._idx;
   const f = frontImg(r), b = backImg(r);
   const v = stat(cell);
   const pSame = cell.grader !== 'PSA' && psaSameMed ? v / psaSameMed : null;
