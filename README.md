@@ -29,11 +29,18 @@ Test the API directly: `https://<your-app>.vercel.app/api/comps?start=2026-09-01
 - **Search (runs the query):** Category pills (Baseball, Basketball, Football, Pokémon, Hockey, Soccer, One Piece, Marvel/DC, Disney, Star Wars, Combat…), Card / player, Insert, Set, Parallel, date range + presets.
 - **Instant (on loaded rows):** Grader (logo pills), Grade (10 / 9.5 / 9 / 8.5 / 8 / <8), Sale type, Parallel (base / parallels / numbered), Max /total, price range, seller (customers vs Arena Club), quick text filter.
 
+### Defaults
+Dates default to **All**; Compare defaults to **All rows**.
+
+### Sale type
+Every price shows how it sold — **Auction**, **Buy now (cart)** or **Offer** (accepted cash offer). Summary cells show the last sale's type plus the mix (e.g. 2 auction · 4 buy now); Full cards show the same per grader; the **Sale** pills (next to the grades) filter by type.
+
 ### Price display
 **Show: Avg (default) / Median / Low sale / High sale** — switches the number used in Summary and Full, the left-to-right order, and every % comparison (vs top grader, vs PSA, vs EV). Full cards always list all four.
 
 ### Tabs
-- **Summary** (default) — one row per card + grade (each grade is its own row, with its own description and Full button), sorted by that row's highest price. A column per grader logo shows the price, % vs the highest grader in the row, last sale and number of sales. Click the row or **Full** to open that card at that grade. Catalog IDs only show in Full.
+- **Summary** (default) — one row per card + grade (each grade is its own row, with its own description and Full button), sorted by that row's highest price. A column per grader logo shows the price, % vs the highest grader in the row, last sale and number of sales. Click the row or **Full** to open that card at that grade. Catalog IDs only show in Full. The logo header stays pinned while you scroll. **Compare** pills above the table: All rows · Sold in 2+ graders · PSA vs Arena Club (rows where the exact same card sold in both, at that grade) — each with a count.
+- **Full** has a **← Back to Summary** button (or press Esc) that returns to where you were in the list.
 - **Full** — card header, then each grade with all five graders across in one row, highest median first (grader with no sales at that grade shown greyed at the end). Each card shows % difference vs the top grader, plus: logo + grade, front and back slab images, median sold, last sale, range, sales, estimated value, % of PSA same grade and PSA 10, sale type, AC #.
 - **Sales** — one row per sale with front/back thumbnails and the comp stats from the question. Sortable; CSV export.
 - **Grader vs PSA** — each grader's median % of PSA on the same card, parallel and grade.
