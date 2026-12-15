@@ -9,7 +9,7 @@
 <style>
   :root{
     --bg:#0a0a0a; --panel:#111; --panel2:#161616; --line:#222; --line2:#2c2c2c;
-    --text:#e6e6e6; --dim:#8a8a8a; --accent:#39FF14; --accent-dim:rgba(57,255,20,.12);
+    --text:#f2f2f2; --dim:#d6d6d6; --accent:#39FF14; --accent-dim:rgba(57,255,20,.12);
     --red:#ff5a5a; --yellow:#ffd23f;
     --psa:#e23b3b; --ac:#39FF14; --bgs:#c9c9c9; --sgc:#a78bfa; --cgc:#3b9bff;
   }
@@ -81,7 +81,7 @@
   .card-title{font-weight:500}
   .sub{color:var(--dim);font-size:12px}
   .badge{display:inline-block;padding:2px 7px;border-radius:3px;font-weight:700;font-size:12px;border:1px solid;white-space:nowrap}
-  .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
+  .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;border:1px solid #3a3a3a;color:var(--text);white-space:nowrap}
   .tag.num{color:var(--yellow);border-color:#5a4a10}
   .linkish{color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 
@@ -114,17 +114,31 @@
   .ov table th:first-child{text-align:left}
   .ov table th .logo-chip{height:30px;width:104px}
   .ov td{border-bottom:1px solid #16301a;padding:10px;text-align:center}
+  .ov .desc-wrap{display:flex;gap:18px;align-items:flex-start}
+  .ov .thumbcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:0 0 104px;width:104px}
+  .ov .thumbbox{position:relative}
+  .acnum{font:inherit;font-size:11px;font-weight:700;color:var(--accent);background:transparent;border:1px dashed var(--accent);border-radius:4px;padding:2px 6px;cursor:copy;white-space:nowrap}
+  .acnum:hover{background:rgba(57,255,20,.15);border-style:solid}
+  .acnum.done{background:var(--accent);color:#000;border-style:solid}
+  .ov .acnum{width:100%;text-align:center;font:inherit;font-size:10.5px;color:var(--accent);background:transparent;border:1px dashed var(--accent);border-radius:4px;padding:2px 5px;letter-spacing:.02em;white-space:nowrap;cursor:copy}
+  .ov .acnum:hover{border-style:solid;border-color:var(--accent);background:#101c11}
+  .ov .acnum.done{background:var(--accent);color:#000;border-color:var(--accent)}
+  .ov .acopy{position:absolute;top:-7px;right:-9px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:#101c11;border:1.5px solid var(--accent);color:var(--accent);border-radius:6px;font:inherit;font-size:13px;font-weight:700;line-height:1;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:2}
+  .ov .acopy:hover{background:var(--accent);color:#000}
+  .ov .acopy.done{background:var(--accent);color:#000}
+  .ov .rthumb{width:58px;height:96px;flex:0 0 58px;object-fit:contain;background:#000;border:1px solid #1f4a26;border-radius:5px;cursor:zoom-in}
+  .ov .rthumb.none{display:flex;align-items:center;justify-content:center;color:#2f4a33;font-size:9px;cursor:default;text-align:center}
   .ov td.desc{text-align:left;vertical-align:top;border-right:1px solid #16301a;min-width:280px;max-width:380px}
   .ov tr.card-start td{border-top:1.5px solid #1f4a26}
   .ov .d-cat{color:var(--accent);font-weight:700;font-size:12px}
   .ov .d-title{font-weight:700;font-size:14px;margin:3px 0}
-  .ov .d-sub{color:var(--dim);font-size:12px;line-height:1.5}
+  .ov .d-sub{color:var(--text);font-size:12px;line-height:1.5}
   .ov .gradebox{display:inline-block;border:1.5px solid #2a5a30;border-radius:6px;padding:4px 10px;font-weight:700;color:var(--accent);background:#101c11}
   .ov .pmed{font-weight:700;font-size:15px}
-  .ov .plast{color:var(--dim);font-size:11px;margin-top:3px;line-height:1.4;white-space:nowrap}
-  .ov .pn{color:#6f8f73;font-size:10.5px;margin-top:2px;line-height:1.5}
+  .ov .plast{color:var(--text);font-size:11px;margin-top:3px;line-height:1.4;white-space:nowrap}
+  .ov .pn{color:var(--text);font-size:10.5px;margin-top:2px;line-height:1.5}
   .ov table{table-layout:fixed;width:100%}
-  .ov th:nth-child(1),.ov td.desc{width:22%}
+  .ov th:nth-child(1),.ov td.desc{width:26%}
   .ov th:nth-child(2){width:64px}
   .ov th:last-child{width:84px}
   .ov .none{color:#2f4a33}
@@ -193,7 +207,7 @@
   .wc-brand{color:var(--accent);font-weight:700;font-size:14px}
   .wc-title{font-weight:700;font-size:16px;margin:6px 0 10px;line-height:1.3}
   .kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:12.5px}
-  .kv .k{color:var(--dim)}
+  .kv .k{color:var(--text)}
   .kv .v{word-break:break-word}
   .wc-money{display:flex;justify-content:space-between;align-items:flex-end;margin:14px 0 10px;padding-bottom:12px;border-bottom:1px solid #1f4a26}
   .wc-money .lbl{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
@@ -201,18 +215,24 @@
   .wc-money .ev{font-size:16px;font-weight:700;text-align:right}
   .wc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
   .gtag{border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:1px 6px;font-size:11px}
-  .copy{background:#101c11;border:1px solid #2a5a30;color:var(--dim);border-radius:4px;font-size:10px;padding:1px 5px;margin-left:6px;cursor:pointer;font-family:inherit}
+  .copy{background:#101c11;border:1px solid var(--accent);color:var(--accent);border-radius:4px;font-size:10px;font-weight:700;padding:1px 6px;margin-left:6px;cursor:pointer;font-family:inherit}
+  .copy:hover{background:rgba(57,255,20,.15)}
+  .copy.done{background:var(--accent);color:#000;border-color:var(--accent)}
   .empty{color:var(--dim);text-align:center;padding:60px 0}
   .loading{color:var(--accent)}
 
-  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:50;flex-direction:column;gap:12px;padding:20px}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+  .lightbox .modal{position:relative;background:#0b130c;border:1.5px solid #1f4a26;border-radius:14px;padding:22px 26px 18px;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:96vw;max-height:94vh;box-shadow:0 20px 60px rgba(0,0,0,.7)}
   .lightbox.on{display:flex}
   .lightbox .pair{display:flex;gap:18px;max-height:80vh}
   .lightbox .side{display:flex;flex-direction:column;align-items:center;gap:6px}
-  .lightbox img{max-height:74vh;max-width:42vw;object-fit:contain;background:#000;border:1px solid var(--line2);border-radius:6px}
+  .lightbox img{max-height:70vh;max-width:40vw;object-fit:contain;background:#000;border:1px solid var(--line2);border-radius:6px}
   .lightbox .cap{color:var(--dim);font-size:12px}
   .lightbox .title{max-width:90vw;text-align:center}
-  .x{position:absolute;top:16px;right:22px;font-size:22px;color:var(--dim);cursor:pointer;background:none;border:none;font-family:inherit}
+  .x{position:absolute;top:10px;right:12px;width:32px;height:32px;border-radius:8px;font-size:16px;color:var(--text);cursor:pointer;background:#101c11;border:1px solid #2a5a30;font-family:inherit}
+  .x:hover{border-color:var(--accent);color:var(--accent)}
+  .lightbox .acnum{font:inherit;font-size:12px;color:var(--accent);background:transparent;border:1px dashed #2a5a30;border-radius:4px;padding:2px 7px;cursor:copy}
+  .lightbox .acnum.done{background:var(--accent);color:#000}
 </style>
 </head>
 <body>
@@ -275,12 +295,14 @@
 
 <main id="main"><div class="empty">Pick filters and hit Search.</div></main>
 
-<div class="lightbox" id="lightbox">
-  <button class="x" id="lbClose">✕</button>
-  <div class="title" id="lbTitle"></div>
-  <div class="pair">
-    <div class="side"><img id="lbFront" alt="Front slab"><div class="cap">FRONT</div></div>
-    <div class="side"><img id="lbBack" alt="Back slab"><div class="cap">BACK</div></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="x" id="lbClose" aria-label="Close">✕</button>
+    <div class="title" id="lbTitle"></div>
+    <div class="pair">
+      <div class="side"><img id="lbFront" alt="Front slab"><div class="cap">FRONT</div></div>
+      <div class="side"><img id="lbBack" alt="Back slab"><div class="cap">BACK</div></div>
+    </div>
   </div>
 </div>
 
@@ -649,6 +671,7 @@ function bindSales() {
 function bindCommon() {
   document.querySelectorAll('[data-lb]').forEach(el => el.onclick = () => openLightbox(state.rows[Number(el.dataset.lb)]));
   document.querySelectorAll('[data-full]').forEach(el => el.onclick = () => fullComps(el.dataset.full, el.dataset.label));
+  bindCopy8(document);
 }
 
 /* ---------- Shared grouping: card + parallel -> grade -> grader ---------- */
@@ -684,6 +707,22 @@ function typeMix(rows) {
 }
 const typeTag = t => `<span class="ttag t-${esc(t)}">${esc(TYPE_SHORT[t] || t)}</span>`;
 const gradeOrder = b => GRADE_BUCKETS.indexOf(b);
+// Front image for a Summary row: PSA slab when PSA sold at this grade, otherwise the
+// highest-priced grader's slab, otherwise any image of the same card.
+function fallbackCopy(v) { const t = document.createElement('textarea'); t.value = v; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); }
+const fmt8ac = n => n == null || n === '' ? null : '8AC' + String(n).replace(/\D/g, '').padStart(9, '0');
+function rowThumb(c, gm) {
+  const cells = [...gm.values()].sort((x, y) => (y.grader === 'PSA') - (x.grader === 'PSA') || stat(y) - stat(x));
+  const pick = test => { for (const cell of cells) { const x = cell.rows.find(test); if (x) return x; } return null; };
+  const r = pick(x => x.front_slab_picture_url) || pick(x => frontImg(x)) || (frontImg(c.sample) ? c.sample : null);
+  const acRow = r || [...gm.values()].map(cl => cl.latest).find(x => x.card_number != null) || c.sample;
+  const ac = fmt8ac(acRow && acRow.card_number);
+  const acBtn = '';
+  const acHtml = ac ? `<button class="acnum" data-copy8="${esc(ac)}" title="Click to copy">${esc(ac)}</button>` : '';
+  const img = !r ? '<div class="rthumb none">no image</div>'
+    : `<img class="rthumb" loading="lazy" decoding="async" src="${esc(frontImg(r))}" data-lbrow="${r._idx}" title="${esc(r.grader)} ${fmtGrade(r.grade)} — click to enlarge" alt="front" onerror="this.outerHTML='<div class=&quot;rthumb none&quot;>no image</div>'">`;
+  return `<div class="thumbcol"><div class="thumbbox">${img}${acBtn}</div>${acHtml}</div>`;
+}
 function cardDesc(r) {
   return `<div class="d-cat">${esc(CATEGORY_LABELS[r.sport_category] || r.sport_category || '')}${r.card_year ? ' · ' + esc(r.card_year) : ''}</div>
     <div class="d-title">${esc(r.player_name || '—')}${truthy(r.is_rookie) ? ' <span class="tag">RC</span>' : ''}</div>
@@ -731,7 +770,7 @@ function renderOverview(rows) {
         <div class="pn">${typeTag(cell.latest.transaction_type)} ${typeMix(cell.rows)}</div></td>`;
     }).join('');
     return `<tr class="ovrow card-start" data-rowfull="${esc(c.key)}" data-grade="${esc(b)}" title="Open Full — grade ${esc(b)}">
-      <td class="desc">${cardDesc(c.sample)}</td>
+      <td class="desc"><div class="desc-wrap">${rowThumb(c, gm)}<div>${cardDesc(c.sample)}</div></div></td>
       <td><span class="gradebox">${esc(b)}</span></td>
       ${cells}
       <td style="vertical-align:middle"><button class="btn-full" data-openfull="${esc(c.key)}" data-grade="${esc(b)}">Full</button></td>
@@ -753,6 +792,20 @@ function renderOverview(rows) {
     <div class="ov"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${more}`;
 }
 function bindOverview() {
+  bindCopy8(document);
+  _bindOverviewRest();
+}
+function bindCopy8(root) {
+  root.querySelectorAll('[data-copy8]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const v = b.dataset.copy8;
+    const done = () => { b.textContent = 'Copied ✓'; b.classList.add('done'); setTimeout(() => { b.textContent = v; b.classList.remove('done'); }, 1100); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, () => { fallbackCopy(v); done(); });
+    else { fallbackCopy(v); done(); }
+  });
+}
+function _bindOverviewRest() {
+  document.querySelectorAll('[data-lbrow]').forEach(im => im.onclick = e => { e.stopPropagation(); openLightbox(state.rows[Number(im.dataset.lbrow)]); });
   document.querySelectorAll('#compare [data-c]').forEach(b => b.onclick = () => { state.compare = b.dataset.c; resetPaging(); render(); });
   document.querySelectorAll('[data-openfull]').forEach(b => b.onclick = e => { e.stopPropagation(); openFull(b.dataset.openfull, b.dataset.grade); });
   document.querySelectorAll('tr[data-rowfull]').forEach(tr => tr.onclick = () => openFull(tr.dataset.rowfull, tr.dataset.grade));
@@ -814,7 +867,7 @@ function renderFull(rows) {
     const ag = $('#allGrades'); if (ag) ag.onclick = () => { state.fullGrade = null; render(); };
     const bb = $('#backBtn'); if (bb) bb.onclick = backToSummary;
     const m = $('#moreBtn'); if (m) m.onclick = () => { state.shown += PAGE; render(); };
-    document.querySelectorAll('[data-copy]').forEach(b => b.onclick = e => { e.stopPropagation(); navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'copied'; setTimeout(() => b.textContent = 'copy', 1200); });
+    document.querySelectorAll('[data-copy]').forEach(b => b.onclick = e => { e.stopPropagation(); const v = b.dataset.copy; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(v).catch(() => fallbackCopy(v)) : (fallbackCopy(v), Promise.resolve())); b.textContent = 'copied ✓'; b.classList.add('done'); setTimeout(() => { b.textContent = 'copy'; b.classList.remove('done'); }, 1200); });
     bindCommon();
   }, 0);
   return top + (html || '<div class="empty">No cards match.</div>') + more;
@@ -868,7 +921,7 @@ function gradeCard(cell, psaSameMed, psa10Med, topMed, rank, topCell) {
         <span class="k">vs PSA ${esc(cell.bucket)}</span><span class="v ${pctClass(pSame)}">${cell.grader === 'PSA' ? '—' : pctTxt(pSame)}</span>
         <span class="k">vs PSA 10</span><span class="v ${pctClass(p10)}">${pctTxt(p10)}</span>
         <span class="k">Last via</span><span class="v">${typeTag(L.transaction_type)}</span>
-        <span class="k">AC #</span><span class="v">${esc(L.card_number ?? '—')}${L.card_number ? `<button class="copy" data-copy="${esc(L.card_number)}">copy</button>` : ''}</span>
+        <span class="k">8AC</span><span class="v">${L.card_number != null ? `<button class="acnum" data-copy8="${esc(fmt8ac(L.card_number))}" title="Click to copy">${esc(fmt8ac(L.card_number))}</button>` : '—'}</span>
       </div>
     </div>
   </div>`;
@@ -947,7 +1000,8 @@ function openLightbox(r) {
   $('#lbFront').style.display = frontImg(r) ? '' : 'none';
   $('#lbBack').style.display = backImg(r) ? '' : 'none';
   $('#lbTitle').innerHTML = `<div class="card-title">${esc(cardTitle(r))}</div>
-    <div class="sub" style="margin-top:6px">${parallelTags(r)} &nbsp; ${badge(r)} &nbsp; <b>${money(r.sale_price)}</b> · ${esc(TYPES[r.transaction_type] || r.transaction_type)} · ${fmtDate(r.sold_at)}${r.card_number ? ' · AC #' + esc(r.card_number) : ''}</div>`;
+    <div class="sub" style="margin-top:8px">${parallelTags(r)} &nbsp; ${badge(r)} &nbsp; <b>${money(r.sale_price)}</b> · ${typeTag(r.transaction_type)} · ${fmtDate(r.sold_at)}${r.card_number != null ? ` &nbsp; <button class="acnum" data-copy8="${esc(fmt8ac(r.card_number))}" title="Click to copy">${esc(fmt8ac(r.card_number))}</button>` : ''}</div>`;
+  bindCopy8($('#lbTitle'));
   $('#lightbox').classList.add('on');
 }
 $('#lbClose').onclick = () => $('#lightbox').classList.remove('on');
