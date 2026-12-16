@@ -28,6 +28,12 @@
   .filters{padding:12px 20px;border-bottom:1px solid var(--line);display:grid;gap:10px}
   .pills.cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
   .cats .pill{white-space:nowrap}
+  .sfield{position:relative;min-width:0}
+  .sfield input{width:100%;padding-right:26px}
+  .sx{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;border:none;background:#2a2a2a;color:var(--text);font-size:10px;line-height:18px;padding:0;cursor:pointer;display:none}
+  .sx:hover{background:var(--accent);color:#000}
+  .sfield.filled .sx{display:block}
+  .sbtns{display:flex;gap:8px}
   .searchbar{display:grid;grid-template-columns:minmax(110px,.7fr) repeat(4,minmax(110px,1fr)) auto auto;gap:8px;align-items:center}
   .searchbar input{width:100%}
   .searchbar .ac-input{border-color:#2a5a30}
@@ -43,7 +49,7 @@
   .mp-item.grow{flex:1;min-width:220px}.mp-item.grow input{flex:1}
   .mp-label{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em;min-width:52px}
   .dim{color:var(--dim)}
-  @media (max-width:1000px){.searchbar{grid-template-columns:1fr 1fr}.searchbar #presets{grid-column:1/2}.searchbar #go{grid-column:2/3}}
+  @media (max-width:1000px){.searchbar{grid-template-columns:1fr 1fr}.searchbar #presets{grid-column:1/2}.searchbar .sbtns{grid-column:2/3}}
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
   .f{display:flex;flex-direction:column;gap:4px}
   .f label{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
@@ -254,11 +260,11 @@
 
   <!-- 2. Search -->
   <div class="searchbar">
-    <input id="ac" placeholder="8AC #" class="ac-input" inputmode="numeric">
-    <input id="set" placeholder="Set">
-    <input id="insert" placeholder="Insert">
-    <input id="card" placeholder="Card / player">
-    <input id="parallel" placeholder="Parallel">
+    <div class="sfield"><input id="ac" placeholder="8AC #" class="ac-input" inputmode="numeric"><button class="sx" data-clear="ac" title="Clear" tabindex="-1">✕</button></div>
+    <div class="sfield"><input id="set" placeholder="Set"><button class="sx" data-clear="set" title="Clear" tabindex="-1">✕</button></div>
+    <div class="sfield"><input id="insert" placeholder="Insert"><button class="sx" data-clear="insert" title="Clear" tabindex="-1">✕</button></div>
+    <div class="sfield"><input id="card" placeholder="Card / player"><button class="sx" data-clear="card" title="Clear" tabindex="-1">✕</button></div>
+    <div class="sfield"><input id="parallel" placeholder="Parallel"><button class="sx" data-clear="parallel" title="Clear" tabindex="-1">✕</button></div>
     <div class="pills" id="presets">
       <button class="pill" data-days="30">30d</button>
       <button class="pill" data-days="90">90d</button>
@@ -266,7 +272,7 @@
       <button class="pill" data-days="365">1y</button>
       <button class="pill on" data-days="all">All</button>
     </div>
-    <button class="btn primary" id="go">Search</button>
+    <div class="sbtns"><button class="btn" id="clearSearch" title="Clear 8AC, set, insert, card and parallel">Clear</button><button class="btn primary" id="go">Search</button></div>
   </div>
 
   <!-- 3. Grader + grade -->
@@ -395,7 +401,7 @@ const setHasYear = r => /^\s*\d{4}/.test(r.set_name || '');
 const setHasBrand = r => !!r.brand && (r.set_name || '').toLowerCase().includes(String(r.brand).toLowerCase());
 const titleYear = r => setHasYear(r) ? null : r.card_year;
 const titleBrand = r => setHasBrand(r) ? null : r.brand;
-const cardTitle = r => [titleYear(r), r.set_name, r.card_insert, r.player_name].filter(v => v != null && v !== '').join(' ');
+const cardTitle = r => fullDesc(r);
 // Exact match only: set_id + subset_id + card_type_id + parallel_id (built in SQL as comp_key)
 const isMatched = r => !!r.comp_key && r.is_exact_match !== false && r.is_exact_match !== 'false';
 const compKey = r => isMatched(r) ? r.comp_key : 'unmatched|' + r.item_id;
@@ -464,6 +470,20 @@ $('#moreToggle').addEventListener('click', () => {
   const on = $('#morePanel').classList.toggle('on');
   $('#moreToggle').textContent = on ? 'Fewer filters ▴' : 'More filters ▾';
 });
+const SEARCH_IDS = ['ac', 'set', 'insert', 'card', 'parallel'];
+const syncFilled = () => SEARCH_IDS.forEach(id => $('#' + id).parentElement.classList.toggle('filled', !!$('#' + id).value));
+SEARCH_IDS.forEach(id => $('#' + id).addEventListener('input', syncFilled));
+document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => {
+  $('#' + b.dataset.clear).value = ''; syncFilled(); state.focusCard = null; state.acSearch = null; load(); $('#' + b.dataset.clear).focus();
+}));
+$('#clearSearch').addEventListener('click', () => {
+  SEARCH_IDS.forEach(id => $('#' + id).value = ''); syncFilled();
+  state.focusCard = null; state.acSearch = null; state.fullKey = null; state.fullGrade = null;
+  if (state.view === 'full') { state.view = 'overview'; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.view === 'overview')); }
+  load();
+});
+// Esc inside a search box clears that box
+SEARCH_IDS.forEach(id => $('#' + id).addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; syncFilled(); } }));
 $('#go').addEventListener('click', () => { state.focusCard = null; load(); });
 ['#ac','#card','#insert','#set','#parallel'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { state.focusCard = null; load(); } }));
 $('#reset').addEventListener('click', () => {
@@ -473,7 +493,7 @@ $('#reset').addEventListener('click', () => {
   state.grades = new Set(['10','9.5','9','8']);
   state.types = new Set(Object.keys(TYPES));
   state.pmode = 'all'; state.focusCard = null;
-  setPreset('all'); buildPills(); load();
+  setPreset('all'); buildPills(); syncFilled(); load();
 });
 
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
@@ -732,14 +752,16 @@ function rowThumb(c, gm) {
 function cardDesc(r) {
   return `<div class="d-cat">${esc(CATEGORY_LABELS[r.sport_category] || r.sport_category || '')}${r.card_year ? ' · ' + esc(r.card_year) : ''}</div>
     <div class="d-title">${esc(r.player_name || '—')}${truthy(r.is_rookie) ? ' <span class="tag">RC</span>' : ''}</div>
-    <div class="d-sub">${esc(r.set_name || '')}${r.card_insert ? ' · ' + esc(r.card_insert) : ''}</div>
+    <div class="d-sub">${esc(r.set_name || '')}${r.card_insert ? ' · ' + esc(r.card_insert) : ''}${setNum(r) ? ' · <b>' + esc(setNum(r)) + '</b>' : ''}</div>
     <div class="d-sub">${parallelTags(r)}</div>`;
 }
+const setNum = r => r.set_number != null && String(r.set_number).trim() !== '' ? '#' + String(r.set_number).trim().replace(/^#/, '') : null;
 const fullDesc = r => {
   const par = parallelLabel(r);
-  return [titleYear(r), titleBrand(r), r.set_name, r.card_insert, r.player_name,
-          par !== 'Base' ? par : null, r.parallel_total ? '/' + r.parallel_total : null, truthy(r.is_rookie) ? 'RC' : null]
-    .filter(v => v != null && v !== '').join(' ');
+  const setPart = [titleYear(r), titleBrand(r), r.set_name].filter(v => v != null && v !== '').join(' ');
+  const playerPart = [r.player_name, setNum(r)].filter(Boolean).join(' ');
+  const parPart = par !== 'Base' ? [par, r.parallel_total ? '/' + r.parallel_total : null].filter(Boolean).join(' ') : (r.parallel_total ? '/' + r.parallel_total : null);
+  return [setPart, r.card_insert, playerPart, parPart, truthy(r.is_rookie) ? 'RC' : null].filter(v => v != null && v !== '').join(' · ');
 };
 const shortId = v => v == null || v === '' ? 'none' : String(v).length > 10 ? String(v).slice(0, 8) + '…' : String(v);
 
@@ -848,7 +870,7 @@ function renderFull(rows) {
         <span class="linkish" style="margin-left:auto" data-full="${esc(r.comp_key || '')}" data-label="${esc(cardTitle(r))}">Load every sale →</span>
       </div>
       <div class="desc-grid">
-        ${[['Player', r.player_name], ['Year', r.card_year], ['Brand', r.brand], ['Set', r.set_name], ['Insert', r.card_insert],
+        ${[['Player', r.player_name], ['Year', r.card_year], ['Brand', r.brand], ['Set', r.set_name], ['Insert', r.card_insert], ['Card #', setNum(r)],
            ['Parallel', parallelLabel(r)], ['/Total', r.parallel_total ? '/' + r.parallel_total : null], ['Rookie', truthy(r.is_rookie) ? 'Yes' : 'No'],
            ['Category', CATEGORY_LABELS[r.sport_category] || r.sport_category], ['Sales', c.sales]]
           .map(([k, v]) => `<div><span>${k}</span><b>${esc(v ?? '—') || '—'}</b></div>`).join('')}
@@ -1021,7 +1043,7 @@ document.addEventListener('keydown', e => {
 $('#csv').addEventListener('click', () => {
   const rows = filtered();
   if (!rows.length) return;
-  const cols = ['sold_at','transaction_type','grader','grade','sale_price','sales_count','median_price','avg_price','low_price','high_price','last_price','last_sold_at','median_ev','median_vs_ev','psa_same_grade_median','pct_of_psa_same_grade','psa10_median','pct_of_psa10','sport_category','card_year','brand','set_name','card_insert','player_name','parallel_name','parallel_total','is_rookie','estimated_value_amount','card_number','card_type_id','set_id','subset_id','parallel_id','comp_key','is_exact_match','item_id','is_ac_seller','front_slab_picture_url','back_slab_picture_url'];
+  const cols = ['sold_at','transaction_type','grader','grade','sale_price','sales_count','median_price','avg_price','low_price','high_price','last_price','last_sold_at','median_ev','median_vs_ev','psa_same_grade_median','pct_of_psa_same_grade','psa10_median','pct_of_psa10','sport_category','card_year','brand','set_name','card_insert','player_name','parallel_name','parallel_total','is_rookie','estimated_value_amount','card_number','card_type_id','set_id','subset_id','parallel_id','set_number','comp_key','is_exact_match','item_id','is_ac_seller','front_slab_picture_url','back_slab_picture_url'];
   const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const csv = [cols.join(','), ...rows.map(r => cols.map(c => q(r[c])).join(','))].join('\n');
   const a = document.createElement('a');
@@ -1055,7 +1077,9 @@ function demoData(params) {
     }
   }
   for (let i = 0; i < 3; i++) { const u = [...rows[i]]; u[15] = null; u[18] = null; u[19] = false; u[22] = 'unmatched-' + i; rows.push(u); } // demo: rows missing catalog IDs
-  const cols = ['sold_at','transaction_type','grader','grade','sale_price','sport_category','card_year','brand','set_name','card_insert','player_name','parallel_name','parallel_total','is_rookie','card_type_id','set_id','subset_id','parallel_id','comp_key','is_exact_match','card_number','estimated_value_amount','item_id','is_ac_seller','front_slab_picture_url','back_slab_picture_url','front_picture_url','back_picture_url','source_id'];
+  const demoNums = { 'ct-1':'187', 'ct-2':'136', 'ct-3':'US175', 'ct-4':'301', 'ct-5':'OP09-119' };
+  rows.forEach(r => r.push(demoNums[r[14]] || null));
+  const cols = ['sold_at','transaction_type','grader','grade','sale_price','sport_category','card_year','brand','set_name','card_insert','player_name','parallel_name','parallel_total','is_rookie','card_type_id','set_id','subset_id','parallel_id','comp_key','is_exact_match','card_number','estimated_value_amount','item_id','is_ac_seller','front_slab_picture_url','back_slab_picture_url','front_picture_url','back_picture_url','source_id','set_number'];
   const byAc = {}; rows.forEach(r => { byAc[String(r[20])] = r[18]; });
   const has = (v, q) => !q || String(v || '').toLowerCase().includes(q.toLowerCase());
   const out = rows.filter(r => {

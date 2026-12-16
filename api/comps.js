@@ -13,7 +13,7 @@ const COLUMNS = [
   'psa_same_grade_median', 'pct_of_psa_same_grade', 'psa10_median', 'pct_of_psa10', 'graders_sold',
   'sport_category', 'card_year', 'brand', 'set_name', 'card_insert',
   'player_name', 'parallel_name', 'parallel_total', 'is_rookie',
-  'card_type_id', 'set_id', 'subset_id', 'parallel_id', 'comp_key', 'is_exact_match',
+  'card_type_id', 'set_id', 'subset_id', 'parallel_id', 'set_number', 'comp_key', 'is_exact_match',
   'card_number', 'estimated_value_amount', 'item_id', 'is_ac_seller',
   'front_slab_picture_url', 'back_slab_picture_url',
   'front_picture_url', 'back_picture_url', 'source_id'

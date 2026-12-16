@@ -55,9 +55,12 @@ WITH sales AS (
 
 catalog_ids AS (
     -- Exact catalog identity lives on admin.cards (not in the dbt card model)
-    SELECT id AS card_id, set_id, subset_id, card_type_id, parallel_id
-    FROM APP_PROD.ADMIN.CARDS
-    WHERE NOT COALESCE(_SNOWFLAKE_DELETED, FALSE)
+    SELECT ac.id AS card_id, ac.set_id, ac.subset_id, ac.card_type_id, ac.parallel_id,
+           COALESCE(NULLIF(TRIM(ct.set_number), ''), NULLIF(TRIM(ac.set_number), '')) AS set_number   -- card # in the set, e.g. 301
+    FROM APP_PROD.ADMIN.CARDS ac
+    LEFT JOIN APP_PROD.ADMIN.CARD_TYPES ct
+      ON ct.id = ac.card_type_id AND NOT COALESCE(ct._SNOWFLAKE_DELETED, FALSE)
+    WHERE NOT COALESCE(ac._SNOWFLAKE_DELETED, FALSE)
 ),
 
 graded AS (
@@ -67,6 +70,7 @@ graded AS (
         ci.subset_id,
         COALESCE(ci.card_type_id, c.card_type_id) AS card_type_id,
         ci.parallel_id,
+        ci.set_number,
         -- Exact-match key: set + subset + card + parallel (NULL subset/parallel = none/base)
         CASE
             WHEN ci.set_id IS NULL OR COALESCE(ci.card_type_id, c.card_type_id) IS NULL THEN NULL
@@ -123,6 +127,7 @@ filtered AS (
         g.set_id,
         g.subset_id,
         g.parallel_id,
+        g.set_number,
         g.comp_key,
         (g.comp_key IS NOT NULL)                             AS is_exact_match,
         -- unmatched cards are never grouped with anything: each sale is its own group
@@ -221,6 +226,7 @@ SELECT
     set_id,
     subset_id,
     parallel_id,
+    set_number,
     comp_key,
     is_exact_match,
     card_number,
